@@ -1,0 +1,57 @@
+openapi: 3.0.3
+info:
+  title: VyshBuild Gateway API
+  version: 1.0.0
+  description: Публичный API приёма и эвристической проверки домашних работ.
+servers:
+  - url: /
+paths:
+  /students:
+    get: {summary: Список студентов, responses: {'200': {description: Список}}}
+    post:
+      summary: Создать студента
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [name], properties: {name: {type: string}}}}}}
+      responses: {'201': {description: Создан}, '400': {description: Неверный запрос}}
+  /assignments:
+    get: {summary: Список заданий, responses: {'200': {description: Список}}}
+    post:
+      summary: Создать задание
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [title], properties: {title: {type: string}, description: {type: string}}}}}}
+      responses: {'201': {description: Создан}}
+  /submissions:
+    post:
+      summary: Отправить работу и синхронно получить отчёт
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: {type: object, required: [student_id, assignment_id, file], properties: {student_id: {type: integer, format: int64}, assignment_id: {type: integer, format: int64}, file: {type: string, format: binary}}}
+      responses: {'201': {description: Сдача и результат PASSED/FAILED}, '400': {description: Неверный запрос}, '413': {description: Файл превышает лимит}, '415': {description: Неверный Content-Type}, '500': {description: Компенсация не подтверждена}, '502': {description: Некорректный или неоднозначный ответ зависимости}, '503': {description: Зависимость недоступна}, '504': {description: Неизвестный исход по таймауту}}
+  /submissions/{id}:
+    get: {summary: Сведения о сдаче, parameters: [{in: path, name: id, required: true, schema: {type: integer, format: int64}}], responses: {'200': {description: Сдача}, '404': {description: Не найдено}}}
+  /submissions/{id}/artifact:
+    get: {summary: Скачать артефакт, parameters: [{in: path, name: id, required: true, schema: {type: integer, format: int64}}], responses: {'200': {description: Файл, content: {application/octet-stream: {schema: {type: string, format: binary}}}}}}
+  /submissions/{id}/report:
+    get: {summary: Получить отчёт, parameters: [{in: path, name: id, required: true, schema: {type: integer, format: int64}}], responses: {'200': {description: BuildReport}, '404': {description: Отчёт отсутствует}}}
+  /assignments/{id}/reports:
+    get: {summary: Сводка сдач задания, parameters: [{in: path, name: id, required: true, schema: {type: integer, format: int64}}], responses: {'200': {description: Сдачи, отчёты и счётчики}, '404': {description: Задание не найдено}, '502': {description: Некорректный ответ зависимости}, '503': {description: Зависимость недоступна}, '504': {description: Таймаут зависимости}}}
+  /ui/assignments/{id}:
+    get:
+      summary: HTML-сводка по заданию
+      parameters: [{in: path, name: id, required: true, schema: {type: integer, format: int64}}]
+      responses:
+        '200': {description: HTML-страница со сдачами, результатами и счётчиками, content: {text/html: {schema: {type: string}}}}
+        '404': {description: Задание не найдено}
+        '502': {description: Некорректный ответ зависимости}
+        '503': {description: Store или Build недоступен}
+        '504': {description: Таймаут зависимости}
+  /ui/submissions/{id}:
+    get:
+      summary: HTML-страница отчёта по сдаче
+      parameters: [{in: path, name: id, required: true, schema: {type: integer, format: int64}}]
+      responses:
+        '200': {description: HTML-страница с результатами правил анализа, content: {text/html: {schema: {type: string}}}}
+        '404': {description: Сдача не найдена}
+        '502': {description: Некорректный ответ зависимости}
+        '503': {description: Build недоступен}
+        '504': {description: Таймаут зависимости}

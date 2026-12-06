@@ -1,0 +1,126 @@
+openapi: 3.0.3
+info:
+  title: VyshBuild Store internal API
+  version: 1.0.0
+servers:
+  - url: http://store:8081
+paths:
+  /health:
+    get:
+      responses:
+        '200': {description: Ready}
+  /students:
+    get:
+      responses:
+        '200': {description: Student list}
+        '500': {description: Database error}
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties: {name: {type: string}}
+      responses:
+        '201': {description: Student created}
+        '400': {description: Invalid request}
+        '415': {description: Unsupported content type}
+        '500': {description: Database error}
+  /students/{id}:
+    get:
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: integer, format: int64, minimum: 1}}
+      responses:
+        '200': {description: Student}
+        '400': {description: Invalid identifier}
+        '404': {description: Student not found}
+  /assignments:
+    get:
+      responses:
+        '200': {description: Assignment list}
+        '500': {description: Database error}
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title: {type: string}
+                description: {type: string}
+      responses:
+        '201': {description: Assignment created}
+        '400': {description: Invalid request}
+        '415': {description: Unsupported content type}
+        '500': {description: Database error}
+  /assignments/{id}:
+    get:
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: integer, format: int64, minimum: 1}}
+      responses:
+        '200': {description: Assignment}
+        '400': {description: Invalid identifier}
+        '404': {description: Assignment not found}
+  /submissions:
+    post:
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [student_id, assignment_id, file]
+              properties:
+                student_id: {type: integer, format: int64, minimum: 1}
+                assignment_id: {type: integer, format: int64, minimum: 1}
+                file: {type: string, format: binary}
+      responses:
+        '201': {description: Submission and artifact saved}
+        '400': {description: Invalid request}
+        '404': {description: Student or assignment not found}
+        '413': {description: Upload exceeds configured limit}
+        '415': {description: Unsupported content type}
+        '500': {description: Internal failure or unknown commit outcome}
+  /submissions/{id}:
+    get:
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: integer, format: int64, minimum: 1}}
+      responses:
+        '200': {description: Submission and artifact metadata}
+        '400': {description: Invalid identifier}
+        '404': {description: Submission not found}
+    delete:
+      description: Internal Saga compensation endpoint; not exposed by Gateway.
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: integer, format: int64, minimum: 1}}
+      responses:
+        '204': {description: Submission metadata and artifact removed}
+        '400': {description: Invalid identifier}
+        '404': {description: Submission not found}
+        '500': {description: Compensation incomplete or failed}
+  /artifacts/{id}:
+    get:
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: integer, format: int64, minimum: 1}}
+      responses:
+        '200':
+          description: Binary artifact
+          headers:
+            Content-Disposition: {schema: {type: string}}
+          content:
+            application/octet-stream:
+              schema: {type: string, format: binary}
+        '400': {description: Invalid identifier}
+        '404': {description: Artifact not found}
+  /assignments/{id}/submissions:
+    get:
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: integer, format: int64, minimum: 1}}
+      responses:
+        '200': {description: Submissions with student and artifact details}
+        '400': {description: Invalid identifier}
+        '500': {description: Database error}

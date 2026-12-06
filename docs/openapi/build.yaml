@@ -1,0 +1,57 @@
+openapi: 3.0.3
+info:
+  title: VyshBuild Build internal API
+  version: 1.0.0
+servers:
+  - url: http://build:8082
+paths:
+  /health:
+    get:
+      responses:
+        '200': {description: Ready}
+  /reports:
+    post:
+      summary: Fetch an artifact from Store, analyze it, and save a report
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [submission_id, assignment_id, artifact_id]
+              properties:
+                submission_id: {type: integer, format: int64, minimum: 1}
+                assignment_id: {type: integer, format: int64, minimum: 1}
+                artifact_id: {type: integer, format: int64, minimum: 1}
+      responses:
+        '201': {description: Report created with PASSED or FAILED analysis result}
+        '400': {description: Invalid request}
+        '415': {description: Unsupported content type}
+        '500': {description: Report save failure or unknown commit outcome}
+        '502': {description: Store returned an invalid response}
+        '503': {description: Store unavailable}
+    get:
+      parameters:
+        - {in: query, name: submission_id, schema: {type: integer, format: int64, minimum: 1}}
+        - {in: query, name: assignment_id, schema: {type: integer, format: int64, minimum: 1}}
+      responses:
+        '200': {description: Reports ordered newest first}
+        '400': {description: A positive submission_id or assignment_id is required}
+        '500': {description: Database error}
+  /reports/{id}:
+    get:
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: integer, format: int64, minimum: 1}}
+      responses:
+        '200': {description: Build report}
+        '400': {description: Invalid identifier}
+        '404': {description: Report not found}
+    delete:
+      description: Internal Saga compensation endpoint; not exposed by Gateway.
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: integer, format: int64, minimum: 1}}
+      responses:
+        '204': {description: Report removed}
+        '400': {description: Invalid identifier}
+        '404': {description: Report not found}
+        '500': {description: Database error}

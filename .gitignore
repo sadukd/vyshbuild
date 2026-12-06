@@ -1,0 +1,6 @@
+.env
+*.log
+coverage.out
+artifacts/
+tmp/
+.DS_Store
